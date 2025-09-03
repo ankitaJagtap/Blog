@@ -3,6 +3,7 @@ package com.example.Blog.controller;
 import com.example.Blog.entity.Blog;
 import com.example.Blog.entity.Comments;
 import com.example.Blog.repository.BlogRepository;
+import com.example.Blog.service.BlogService;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,103 +22,43 @@ public class BlogController {
 
     private static final Logger log = LoggerFactory.getLogger(BlogController.class);
 
+    private BlogService blogService;
+
     @Autowired
-    BlogRepository blogRepository;
+    public BlogController(BlogService blogService){
+        this.blogService=blogService;
+    }
 
     @PostMapping
     public ResponseEntity<Blog> createPost(@RequestBody Blog blog){
-        try {
-            for (Comments comment : blog.getCommentsList()) {
-                comment.setBlog(blog);
-            }
-            Blog response = blogRepository.save(blog);
-            return new ResponseEntity<>(response, HttpStatus.CREATED);
-        }catch (Exception e){
-            e.printStackTrace();
-            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
-        }
-
+           return blogService.createPost(blog);
     }
 
     @GetMapping
     public ResponseEntity<List<Blog>> getPosts(){
-        try {
-            List<Blog> allBlogs = blogRepository.findAll();
-            return new ResponseEntity<>(allBlogs, HttpStatus.OK);
-        }catch (Exception e) {
-            e.printStackTrace();
-        }
-        return new ResponseEntity<>(null, HttpStatus.CONFLICT);
+        return blogService.getPosts();
     }
-
 
     @PutMapping("/{Id}")
     public ResponseEntity<?> updatePost(@RequestBody Blog blog, @PathVariable Long Id){
-        try {
-            Blog obj = findObjectById(Id);
-            obj.setPost(blog.getPost());
-            obj.setTitle(blog.getTitle());
-            obj.setAuthor_name(blog.getAuthor_name());
-            obj.setPublished_date(blog.getPublished_date());
-            Blog updatedBlog = blogRepository.save(obj);
-            return new ResponseEntity<>(updatedBlog, HttpStatus.OK);
-        }catch (Exception e){
-            log.info("Something is wrong: {} ", e.getMessage());
-            return new ResponseEntity<>("Error: blog has not updated " + e.getMessage(), HttpStatus.NO_CONTENT);
-        }
+        return blogService.updatePost(blog, Id);
     }
 
     @GetMapping("/{Id}")
     public Blog findObjectById(@PathVariable Long Id){
-        try{
-            return blogRepository.findById(Long.valueOf(Id)).
-                    orElseThrow(() -> new RuntimeException("Blog not found with id " + Id));
-
-        }catch (Exception e){
-            e.printStackTrace();
-        }
-        return null;
+        Blog obj = blogService.findObjectById(Id);
+        return obj;
     }
 
     @DeleteMapping("/{Id}")
     public ResponseEntity<String> deletePost(@PathVariable Long Id){
-        try{
-            Blog obj = findObjectById(Id);
-            blogRepository.delete(obj);
-        }catch (Exception e){
-            e.printStackTrace();
-        }
-        return new ResponseEntity<>("Blog Deleted", HttpStatus.GONE);
+        return blogService.deletePost(Id);
     }
 
     @PatchMapping("/{Id}")
     public ResponseEntity<Blog> patchUpdatePost(@PathVariable Long Id, @RequestBody Blog blogBody){
-        try {
-            Blog updateObj = findObjectById(Id);
-
-            if (blogBody.getPost() != null) {
-                updateObj.setPost(blogBody.getPost());
-            }
-            if (blogBody.getTitle() != null) {
-                updateObj.setTitle(blogBody.getTitle());
-            }
-            if (blogBody.getAuthor_name() != null) {
-                updateObj.setAuthor_name(blogBody.getAuthor_name());
-            }
-            if (blogBody.getPublished_date() != null) {
-                updateObj.setPublished_date(blogBody.getPublished_date());
-            }
-
-            Blog update = blogRepository.save(updateObj);
-            return new ResponseEntity<>(update, HttpStatus.ACCEPTED);
-        }catch (Exception e){
-            e.printStackTrace();
-            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
-        }
-
+        return blogService.patchUpdatePost(Id, blogBody);
     }
-
-
 
 
 }
